@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karat — Earn Crypto on Every Purchase</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --purple: #7c3aed;
+      --purple-dark: #5b21b6;
+      --blue: #2563eb;
+      --gold: #f59e0b;
+      --dark: #0f0f1a;
+      --gray: #6b7280;
+      --light: #f9fafb;
+      --white: #ffffff;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--white);
+      color: var(--dark);
+      line-height: 1.6;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.1rem 2rem;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+    }
+
+    .nav-logo {
+      font-family: 'Sora', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--purple), var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--gray);
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--purple); }
+
+    .nav-cta {
+      background: linear-gradient(135deg, var(--purple), var(--blue));
+      color: var(--white) !important;
+      padding: 0.55rem 1.3rem;
+      border-radius: 8px;
+      font-weight: 600 !important;
+      transition: opacity 0.2s !important;
+    }
+
+    .nav-cta:hover { opacity: 0.88; color: var(--white) !important; }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 7rem 2rem 4rem;
+      background: linear-gradient(160deg, #faf5ff 0%, #eff6ff 50%, #f0fdf4 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(124,58,237,0.08) 0%, transparent 70%);
+      top: -100px; left: -100px;
+      pointer-events: none;
+    }
+
+    .hero::after {
+      content: '';
+      position: absolute;
+      width: 500px; height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(37,99,235,0.07) 0%, transparent 70%);
+      bottom: -80px; right: -80px;
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(124,58,237,0.08);
+      border: 1px solid rgba(124,58,237,0.2);
+      color: var(--purple);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.03em;
+    }
+
+    .hero h1 {
+      font-family: 'Sora', sans-serif;
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      font-weight: 800;
+      line-height: 1.15;
+      max-width: 720px;
+      margin-bottom: 1.3rem;
+      color: var(--dark);
+    }
+
+    .hero h1 span {
+      background: linear-gradient(135deg, var(--purple), var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      font-size: 1.15rem;
+      color: var(--gray);
+      max-width: 520px;
+      margin-bottom: 2.2rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--purple), var(--blue));
+      color: var(--white);
+      padding: 0.85rem 2rem;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 20px rgba(124,58,237,0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(124,58,237,0.35);
+    }
+
+    .btn-secondary {
+      background: var(--white);
+      color: var(--purple);
+      padding: 0.85rem 2rem;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 2px solid rgba(124,58,237,0.2);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--purple);
+      background: rgba(124,58,237,0.04);
+    }
+
+    /* ── STATS ── */
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 3rem;
+      flex-wrap: wrap;
+      margin-top: 3.5rem;
+      padding-top: 3rem;
+      border-top: 1px solid rgba(0,0,0,0.07);
+      width: 100%;
+      max-width: 700px;
+    }
+
+    .stat-item { text-align: center; }
+
+    .stat-value {
+      font-family: 'Sora', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--purple), var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--gray);
+      font-weight: 500;
+      margin-top: 0.2rem;
+    }
+
+    /* ── HOW IT WORKS ── */
+    .section {
+      padding: 5rem 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--purple);
+      margin-bottom: 0.75rem;
+    }
+
+    .section-title {
+      font-family: 'Sora', sans-serif;
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      color: var(--dark);
+    }
+
+    .section-sub {
+      color: var(--gray);
+      font-size: 1.05rem;
+      max-width: 520px;
+      margin-bottom: 3rem;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .step-card {
+      background: var(--light);
+      border-radius: 16px;
+      padding: 2rem;
+      border: 1px solid rgba(0,0,0,0.06);
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
+    }
+
+    .step-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.08);
+    }
+
+    .step-icon {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--purple), var(--blue));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .step-card h3 {
+      font-family: 'Sora', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: var(--dark);
+    }
+
+    .step-card p {
+      color: var(--gray);
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+
+    /* ── COINS ── */
+    .coins-section {
+      background: linear-gradient(160deg, #0f0f1a 0%, #1e1145 100%);
+      padding: 5rem 2rem;
+      text-align: center;
+    }
+
+    .coins-inner {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .coins-section .section-label { color: #a78bfa; }
+
+    .coins-section .section-title { color: var(--white); }
+
+    .coins-section .section-sub { color: rgba(255,255,255,0.55); margin: 0 auto 3rem; }
+
+    .coin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+    }
+
+    .coin-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 1.8rem 1.5rem;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .coin-card:hover {
+      background: rgba(255,255,255,0.09);
+      transform: translateY(-3px);
+    }
+
+    .coin-symbol {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .coin-name {
+      font-family: 'Sora', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 0.2rem;
+    }
+
+    .coin-ticker {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.4);
+      font-weight: 500;
+    }
+
+    /* ── WHY KARAT ── */
+    .why-section {
+      background: var(--light);
+      padding: 5rem 2rem;
+    }
+
+    .why-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .why-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+
+    .why-card {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 2rem;
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+
+    .why-card .icon {
+      font-size: 1.8rem;
+      margin-bottom: 1rem;
+    }
+
+    .why-card h3 {
+      font-family: 'Sora', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: var(--dark);
+    }
+
+    .why-card p {
+      color: var(--gray);
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    /* ── CTA BANNER ── */
+    .cta-section {
+      padding: 5rem 2rem;
+      text-align: center;
+      background: linear-gradient(135deg, var(--purple), var(--blue));
+    }
+
+    .cta-section h2 {
+      font-family: 'Sora', sans-serif;
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      font-weight: 800;
+      color: var(--white);
+      margin-bottom: 1rem;
+    }
+
+    .cta-section p {
+      color: rgba(255,255,255,0.75);
+      font-size: 1.05rem;
+      margin-bottom: 2rem;
+    }
+
+    .btn-white {
+      background: var(--white);
+      color: var(--purple);
+      padding: 0.85rem 2.2rem;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-block;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+
+    .btn-white:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.2);
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--dark);
+      color: rgba(255,255,255,0.4);
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.85rem;
+    }
+
+    footer span {
+      background: linear-gradient(135deg, var(--purple), var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 700;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .stats { gap: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">Karat</div>
+    <ul class="nav-links">
+      <li><a href="#how">How it Works</a></li>
+      <li><a href="#coins">Crypto</a></li>
+      <li><a href="#why">Why Karat</a></li>
+      <li><a href="/app" class="nav-cta">Get Started</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge">₿ Crypto rewards on every receipt</div>
+    <h1>Turn your everyday spending into <span>crypto wealth</span></h1>
+    <p>Upload receipts, earn crypto. Karat turns every dollar you spend into an investment — automatically converting your points into real fractional cryptocurrency.</p>
+    <div class="hero-actions">
+      <a href="/app" class="btn-primary">Start Earning Free Crypto</a>
+      <a href="#how" class="btn-secondary">See How It Works</a>
+    </div>
+    <div class="stats">
+      <div class="stat-item">
+        <div class="stat-value">Points</div>
+        <div class="stat-label">Earned on every receipt</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">4</div>
+        <div class="stat-label">Supported cryptocurrencies</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">100%</div>
+        <div class="stat-label">Free to use</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how" style="background: var(--white); padding: 5rem 2rem;">
+    <div class="section" style="padding: 0;">
+      <div class="section-label">How It Works</div>
+      <h2 class="section-title">Three steps to your first crypto</h2>
+      <p class="section-sub">No trading experience needed. No minimum balance. Just shop, upload, and earn.</p>
+      <div class="steps">
+        <div class="step-card">
+          <div class="step-icon">📸</div>
+          <h3>Upload Your Receipt</h3>
+          <p>Shop anywhere — grocery stores, restaurants, retail. Snap a photo of your receipt and upload it to Karat in seconds.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-icon">⚡</div>
+          <h3>Earn Points Instantly</h3>
+          <p>Every receipt earns you points. Shop at featured brands and earn massive bonus points on top of your base rewards.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-icon">₿</div>
+          <h3>Get Fractional Crypto</h3>
+          <p>Your points automatically convert to real fractional cryptocurrency. Watch your portfolio grow with every purchase you make.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- COINS -->
+  <section id="coins" class="coins-section">
+    <div class="coins-inner">
+      <div class="section-label">Supported Assets</div>
+      <h2 class="section-title">Your choice of crypto</h2>
+      <p class="section-sub">Pick the cryptocurrency you want to earn. Switch anytime from your profile settings.</p>
+      <div class="coin-grid">
+        <div class="coin-card">
+          <div class="coin-symbol">₿</div>
+          <div class="coin-name">Bitcoin</div>
+          <div class="coin-ticker">BTC</div>
+        </div>
+        <div class="coin-card">
+          <div class="coin-symbol">Ξ</div>
+          <div class="coin-name">Ethereum</div>
+          <div class="coin-ticker">ETH</div>
+        </div>
+        <div class="coin-card">
+          <div class="coin-symbol">◎</div>
+          <div class="coin-name">Solana</div>
+          <div class="coin-ticker">SOL</div>
+        </div>
+        <div class="coin-card">
+          <div class="coin-symbol">Ð</div>
+          <div class="coin-name">Dogecoin</div>
+          <div class="coin-ticker">DOGE</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY KARAT -->
+  <section id="why" class="why-section">
+    <div class="why-inner">
+      <div class="section-label">Why Karat</div>
+      <h2 class="section-title">Built different</h2>
+      <p class="section-sub">Other apps give you cashback. We give you ownership.</p>
+      <div class="why-grid">
+        <div class="why-card">
+          <div class="icon">🆓</div>
+          <h3>Completely Free</h3>
+          <p>No subscription fees, no hidden charges. Karat is free to use — we earn when our brand partners earn.</p>
+        </div>
+        <div class="why-card">
+          <div class="icon">📈</div>
+          <h3>Real Crypto Ownership</h3>
+          <p>Unlike cashback or gift cards, your earnings are real fractional crypto that can grow in value over time.</p>
+        </div>
+        <div class="why-card">
+          <div class="icon">🔒</div>
+          <h3>Secure & Private</h3>
+          <p>Your data is encrypted and never sold. We only use your receipts to calculate your rewards — nothing else.</p>
+        </div>
+        <div class="why-card">
+          <div class="icon">⚡</div>
+          <h3>Instant Rewards</h3>
+          <p>No waiting 30 days for cashback to clear. Your crypto rewards are credited the moment your receipt is approved.</p>
+        </div>
+        <div class="why-card">
+          <div class="icon">🏪</div>
+          <h3>Shop Anywhere</h3>
+          <p>Any store, any receipt. Plus earn bonus points at featured brand partners for even bigger crypto rewards.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <h2>Start earning crypto today</h2>
+    <p>Join Karat and turn your everyday spending into long-term wealth. Free forever.</p>
+    <a href="/app" class="btn-white">Create Free Account →</a>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <p><span>Karat</span> — Simulated demo. Not financial advice. No real crypto is traded.</p>
+  </footer>
+
+</body>
+</html>
