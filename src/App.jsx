@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Camera, TrendingUp, Wallet, LogOut, Upload, BarChart3, ArrowUpRight, ArrowDownRight, RefreshCw, LayoutDashboard, Moon, Sun } from 'lucide-react';
+import { TrendingUp, Wallet, LogOut, Upload, BarChart3, ArrowUpRight, ArrowDownRight, RefreshCw, LayoutDashboard, Moon, Sun, Clock, X } from 'lucide-react';
 
 const API_BASE_URL = 'https://web-production-65513.up.railway.app/api';
 
@@ -18,6 +18,103 @@ function PriceChange({ changePct }) {
   );
 }
 
+// ==================== UPLOAD MODAL ====================
+function UploadModal({ onClose, onSuccess, token }) {
+  const [receiptFile, setReceiptFile] = useState(null);
+  const [receiptAmount, setReceiptAmount] = useState('');
+  const [storeName, setStoreName] = useState('');
+  const [isFeatured, setIsFeatured] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!receiptFile) { setError('Please select a receipt image.'); return; }
+    setLoading(true); setError('');
+    try {
+      const formData = new FormData();
+      formData.append('receipt_image', receiptFile);
+      formData.append('amount', receiptAmount);
+      formData.append('store_name', storeName);
+      formData.append('is_featured', isFeatured.toString());
+      const response = await fetch(`${API_BASE_URL}/receipts/upload`, {
+        method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData
+      });
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) throw new Error('Server error.');
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Upload failed');
+      onSuccess(data.receipt);
+    } catch (err) {
+      setError(err.message || 'Upload failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-md">
+        <div className="flex justify-between items-center p-5 border-b border-gray-100 dark:border-gray-800">
+          <h2 className="text-lg font-bold dark:text-white">Upload Receipt</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition"><X size={20} /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          <div className="border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-xl p-6 text-center cursor-pointer hover:border-purple-400 transition relative">
+            <div className="text-3xl mb-2">📸</div>
+            <div className="font-medium text-sm dark:text-white">{receiptFile ? receiptFile.name : 'Tap to select receipt'}</div>
+            <div className="text-xs text-gray-400 mt-1">Any store, any amount</div>
+            <input type="file" accept="image/*" onChange={(e) => setReceiptFile(e.target.files[0])} className="absolute inset-0 opacity-0 cursor-pointer" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Store Name</label>
+            <input type="text" value={storeName} onChange={(e) => setStoreName(e.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" placeholder="Target, Walmart, etc." required />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Receipt Total</label>
+            <input type="number" step="0.01" value={receiptAmount} onChange={(e) => setReceiptAmount(e.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" placeholder="47.23" required />
+          </div>
+          <div className="flex items-center gap-2">
+            <input type="checkbox" id="featured" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} className="w-4 h-4 text-purple-600 rounded" />
+            <label htmlFor="featured" className="text-sm text-gray-700 dark:text-gray-300">Contains featured brand items (bonus points!)</label>
+          </div>
+          {error && <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">{error}</div>}
+          <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-3 rounded-xl font-semibold hover:from-purple-700 hover:to-blue-700 transition disabled:opacity-50 flex items-center justify-center gap-2">
+            <Upload size={18} />{loading ? 'Uploading...' : 'Upload & Earn'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ==================== SUCCESS MODAL ====================
+function SuccessModal({ receipt, onClose }) {
+  return (
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center">
+        <div className="text-5xl mb-4">🎉</div>
+        <div className="text-xl font-bold mb-2 dark:text-white">Receipt uploaded!</div>
+        <div className="text-sm text-gray-500 dark:text-gray-400 mb-6">You just earned crypto. Check your portfolio to see it grow.</div>
+        <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-100 dark:border-gray-700 flex justify-around mb-6">
+          <div className="text-center">
+            <div className="text-2xl font-bold text-purple-600">{receipt?.points || 25}</div>
+            <div className="text-xs text-gray-400">Points earned</div>
+          </div>
+          <div className="w-px bg-gray-200 dark:bg-gray-700"></div>
+          <div className="text-center">
+            <div className="text-2xl font-bold text-purple-600">${receipt?.share_value?.toFixed(2) || '0.25'}</div>
+            <div className="text-xs text-gray-400">Crypto value</div>
+          </div>
+        </div>
+        <button onClick={onClose} className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2">
+          <LayoutDashboard size={18} />Back to dashboard
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ==================== ONBOARDING ====================
 function Onboarding({ onComplete }) {
   const [step, setStep] = useState(1);
@@ -27,7 +124,6 @@ function Onboarding({ onComplete }) {
   const [storeName, setStoreName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
   const dots = [step === 1, step === 2, step === 3 || step === 4];
 
   const handleUpload = async (e) => {
@@ -42,9 +138,7 @@ function Onboarding({ onComplete }) {
       formData.append('store_name', storeName);
       formData.append('is_featured', 'false');
       const response = await fetch(`${API_BASE_URL}/receipts/upload`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` },
-        body: formData
+        method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Upload failed');
@@ -59,7 +153,6 @@ function Onboarding({ onComplete }) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 to-blue-50 dark:from-gray-950 dark:to-gray-900 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl w-full max-w-md p-6">
-
         {step === 1 && (
           <>
             <div className="rounded-xl p-6 text-white text-center mb-5" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>
@@ -83,7 +176,6 @@ function Onboarding({ onComplete }) {
             </button>
           </>
         )}
-
         {step === 2 && (
           <>
             <div className="flex items-center gap-3 mb-5">
@@ -112,7 +204,6 @@ function Onboarding({ onComplete }) {
             <button onClick={() => setStep(3)} className="w-full py-2 text-gray-400 text-sm">Skip for now</button>
           </>
         )}
-
         {step === 3 && (
           <>
             <div className="text-center mb-5">
@@ -127,9 +218,7 @@ function Onboarding({ onComplete }) {
                 ['📈','Watch it grow','Live crypto prices update your portfolio value in real time.'],
               ].map(([icon, title, desc]) => (
                 <div key={title} className="flex items-start gap-3 bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-100 dark:border-gray-700">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>
-                    <span>{icon}</span>
-                  </div>
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>{icon}</div>
                   <div>
                     <div className="font-semibold text-sm dark:text-white">{title}</div>
                     <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{desc}</div>
@@ -142,7 +231,6 @@ function Onboarding({ onComplete }) {
             </button>
           </>
         )}
-
         {step === 4 && (
           <div className="text-center py-4">
             <div className="text-5xl mb-4">🎉</div>
@@ -164,7 +252,6 @@ function Onboarding({ onComplete }) {
             </button>
           </div>
         )}
-
         <div className="flex justify-center gap-2 mt-5">
           {dots.map((active, i) => (
             <div key={i} className={`w-2 h-2 rounded-full transition-all ${active ? 'bg-purple-600' : 'bg-gray-200 dark:bg-gray-700'}`} />
@@ -183,10 +270,14 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [activeView, setActiveView] = useState('dashboard');
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showUpload, setShowUpload] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [lastReceipt, setLastReceipt] = useState(null);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
 
   const [dashboard, setDashboard] = useState(null);
   const [portfolio, setPortfolio] = useState([]);
+  const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [cryptoPrices, setCryptoPrices] = useState({});
@@ -196,17 +287,10 @@ export default function App() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [receiptAmount, setReceiptAmount] = useState('');
-  const [storeName, setStoreName] = useState('');
-  const [isFeatured, setIsFeatured] = useState(false);
-  const [receiptFile, setReceiptFile] = useState(null);
 
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    if (darkMode) document.documentElement.classList.add('dark');
+    else document.documentElement.classList.remove('dark');
     localStorage.setItem('darkMode', darkMode);
   }, [darkMode]);
 
@@ -214,11 +298,8 @@ export default function App() {
     const savedToken = localStorage.getItem('token');
     const savedUser = localStorage.getItem('user');
     if (savedToken && savedUser) {
-      setToken(savedToken);
-      setUser(JSON.parse(savedUser));
-      setIsAuthenticated(true);
-      fetchDashboard(savedToken);
-      fetchCryptoPrices(savedToken);
+      setToken(savedToken); setUser(JSON.parse(savedUser)); setIsAuthenticated(true);
+      fetchDashboard(savedToken); fetchCryptoPrices(savedToken);
     }
   }, []);
 
@@ -230,6 +311,7 @@ export default function App() {
 
   useEffect(() => {
     if (activeView === 'portfolio' && token) fetchPortfolio();
+    if (activeView === 'history' && token) fetchHistory();
   }, [activeView]);
 
   const handleAuth = async (e) => {
@@ -245,20 +327,9 @@ export default function App() {
       setToken(data.access_token); setUser(data.user); setIsAuthenticated(true);
       localStorage.setItem('token', data.access_token);
       localStorage.setItem('user', JSON.stringify(data.user));
-      fetchDashboard(data.access_token);
-      fetchCryptoPrices(data.access_token);
+      fetchDashboard(data.access_token); fetchCryptoPrices(data.access_token);
       if (!isLogin) setShowOnboarding(true);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleOnboardingComplete = () => {
-    setShowOnboarding(false);
-    localStorage.setItem('onboarding_complete', 'true');
-    fetchDashboard(token);
+    } catch (err) { setError(err.message); } finally { setLoading(false); }
   };
 
   const fetchDashboard = async (authToken) => {
@@ -278,6 +349,15 @@ export default function App() {
     } catch (err) { setError('Failed to load portfolio'); } finally { setLoading(false); }
   };
 
+  const fetchHistory = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/dashboard`, { headers: { 'Authorization': `Bearer ${token}` } });
+      const data = await response.json();
+      setHistory(data.recent_receipts || []);
+    } catch (err) { setError('Failed to load history'); } finally { setLoading(false); }
+  };
+
   const fetchCryptoPrices = async (authToken) => {
     const t = authToken || token; if (!t) return;
     setPricesLoading(true);
@@ -288,30 +368,11 @@ export default function App() {
     } catch (err) { console.error('Crypto prices error:', err); } finally { setPricesLoading(false); }
   };
 
-  const handleReceiptUpload = async (e) => {
-    e.preventDefault(); setError(''); setLoading(true);
-    if (!receiptFile) { setError('Please select a receipt image.'); setLoading(false); return; }
-    try {
-      const formData = new FormData();
-      formData.append('receipt_image', receiptFile);
-      formData.append('amount', receiptAmount);
-      formData.append('store_name', storeName);
-      formData.append('is_featured', isFeatured.toString());
-      const response = await fetch(`${API_BASE_URL}/receipts/upload`, {
-        method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData
-      });
-      const contentType = response.headers.get('content-type');
-      if (!contentType || !contentType.includes('application/json')) throw new Error('Server error.');
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Upload failed');
-      const points = data.receipt?.points || 0;
-      const usdValue = data.receipt?.share_value || 0;
-      const cryptoEarned = data.receipt?.crypto_earned || 0;
-      const cryptoSymbol = data.receipt?.crypto_symbol || 'BTC';
-      alert(`Receipt uploaded! 🎉\n\n${points} points earned\n${cryptoEarned.toFixed(8)} ${cryptoSymbol} ($${usdValue.toFixed(2)})`);
-      setReceiptAmount(''); setStoreName(''); setIsFeatured(false); setReceiptFile(null);
-      fetchDashboard(token); setActiveView('dashboard');
-    } catch (err) { setError(err.message || 'Upload failed'); } finally { setLoading(false); }
+  const handleUploadSuccess = (receipt) => {
+    setShowUpload(false);
+    setLastReceipt(receipt);
+    setShowSuccess(true);
+    fetchDashboard(token);
   };
 
   const handleLogout = () => {
@@ -364,10 +425,15 @@ export default function App() {
     );
   }
 
-  if (showOnboarding) return <Onboarding onComplete={handleOnboardingComplete} />;
+  if (showOnboarding) return <Onboarding onComplete={() => { setShowOnboarding(false); localStorage.setItem('onboarding_complete', 'true'); fetchDashboard(token); }} />;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 to-blue-50 dark:from-gray-950 dark:to-gray-900">
+
+      {showUpload && <UploadModal token={token} onClose={() => setShowUpload(false)} onSuccess={handleUploadSuccess} />}
+      {showSuccess && <SuccessModal receipt={lastReceipt} onClose={() => { setShowSuccess(false); setActiveView('dashboard'); }} />}
+
+      {/* HEADER */}
       <div className="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-6 shadow-lg">
         <div className="max-w-4xl mx-auto">
           <div className="flex justify-between items-center mb-4">
@@ -381,30 +447,26 @@ export default function App() {
               </button>
             </div>
           </div>
-          <p className="text-sm opacity-90 mb-4">Welcome back, {user?.name}!</p>
-          {dashboard && (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4">
-                <div className="text-xs opacity-90">Round-Up Balance</div>
-                <div className="text-2xl font-bold">${dashboard.roundup_balance?.toFixed(2) || '0.00'}</div>
-              </div>
-              <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4">
-                <div className="text-xs opacity-90">Total Points</div>
-                <div className="text-2xl font-bold">{dashboard.total_points?.toLocaleString() || '0'}</div>
-              </div>
-              <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4 col-span-2">
-                <div className="text-xs opacity-90">Crypto Portfolio Value</div>
-                <div className="text-2xl font-bold">${dashboard.portfolio_value?.toFixed(2) || '0.00'}</div>
-                {lastPriceUpdate && <div className="text-xs opacity-70 mt-1">Live prices as of {lastPriceUpdate.toLocaleTimeString()}</div>}
-              </div>
+          <p className="text-sm opacity-75 mb-1">Welcome back, {user?.name}!</p>
+          <div className="text-3xl font-bold mb-1">${dashboard?.portfolio_value?.toFixed(2) || '0.00'}</div>
+          <div className="text-xs opacity-60 mb-4">Portfolio value • Live prices</div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3">
+              <div className="text-xs opacity-75">Total Points</div>
+              <div className="text-xl font-bold">{dashboard?.total_points?.toLocaleString() || '0'}</div>
             </div>
-          )}
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3">
+              <div className="text-xs opacity-75">Streak</div>
+              <div className="text-xl font-bold">1 🔥</div>
+            </div>
+          </div>
         </div>
       </div>
 
+      {/* NAV — Home, History, Markets, Portfolio */}
       <div className="bg-white dark:bg-gray-900 shadow-md sticky top-0 z-10 border-b border-gray-100 dark:border-gray-800">
         <div className="max-w-4xl mx-auto flex justify-around py-3">
-          {[['dashboard', TrendingUp, 'Home'], ['upload', Camera, 'Upload'], ['markets', BarChart3, 'Markets'], ['portfolio', Wallet, 'Portfolio']].map(([view, Icon, label]) => (
+          {[['dashboard', TrendingUp, 'Home'], ['history', Clock, 'History'], ['markets', BarChart3, 'Markets'], ['portfolio', Wallet, 'Portfolio']].map(([view, Icon, label]) => (
             <button key={view} onClick={() => setActiveView(view)} className={`flex flex-col items-center ${activeView === view ? 'text-purple-600' : 'text-gray-400 dark:text-gray-600'}`}>
               <Icon size={24} /><span className="text-xs mt-1">{label}</span>
             </button>
@@ -414,56 +476,122 @@ export default function App() {
 
       <div className="max-w-4xl mx-auto p-4">
 
+        {/* DASHBOARD */}
         {activeView === 'dashboard' && (
           <div className="space-y-4">
-            <div className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-md border border-gray-100 dark:border-gray-800">
-              <h2 className="text-xl font-bold mb-4 dark:text-white">How Karat Works</h2>
-              <div className="space-y-3 text-sm">
-                {['Upload receipts to earn points — converted to fractional crypto', 'Each purchase rounds up to the nearest dollar, saved as your investment balance', 'Watch your crypto grow with live Coinbase prices'].map((text, i) => (
-                  <div key={i} className="flex gap-3">
-                    <div className="bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-full w-8 h-8 flex items-center justify-center flex-shrink-0 font-bold">{i + 1}</div>
-                    <div className="dark:text-gray-300">{text}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
 
+            {/* Upload CTA */}
+            <button onClick={() => setShowUpload(true)} className="w-full bg-white dark:bg-gray-900 rounded-xl p-4 shadow-md border border-gray-100 dark:border-gray-800 flex items-center justify-between hover:border-purple-300 dark:hover:border-purple-700 transition">
+              <div className="text-left">
+                <div className="font-bold text-gray-900 dark:text-white">Upload a receipt</div>
+                <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Earn points → get crypto instantly</div>
+              </div>
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>📸</div>
+            </button>
+
+            {/* Live crypto */}
             {Object.keys(cryptoPrices).length > 0 && (
-              <div className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-md border border-gray-100 dark:border-gray-800">
+              <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-md border border-gray-100 dark:border-gray-800">
                 <div className="flex justify-between items-center mb-4">
-                  <h2 className="text-lg font-bold dark:text-white">Crypto Snapshot</h2>
-                  <button onClick={() => fetchCryptoPrices()} className={`text-gray-400 hover:text-purple-600 transition ${pricesLoading ? 'animate-spin' : ''}`}><RefreshCw size={16} /></button>
+                  <h2 className="text-lg font-bold dark:text-white">Live crypto</h2>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => fetchCryptoPrices()} className={`text-gray-400 hover:text-purple-600 transition ${pricesLoading ? 'animate-spin' : ''}`}><RefreshCw size={15} /></button>
+                    <button onClick={() => setActiveView('markets')} className="text-xs text-purple-600 dark:text-purple-400 font-medium hover:underline">View all →</button>
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {Object.entries(cryptoPrices).slice(0, 4).map(([symbol, info]) => (
-                    <div key={symbol} className="border dark:border-gray-700 rounded-lg p-3 flex items-center justify-between dark:bg-gray-800">
-                      <div>
-                        <div className="font-bold text-sm dark:text-white">{CRYPTO_ICONS[symbol]} {symbol}</div>
-                        <div className="text-sm text-gray-700 dark:text-gray-300">${info.price?.toLocaleString(undefined, { maximumFractionDigits: 2 })}</div>
+                <div className="space-y-2">
+                  {Object.entries(cryptoPrices).slice(0, 2).map(([symbol, info]) => (
+                    <div key={symbol} className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700">
+                      <div className="flex items-center gap-3">
+                        <div className="text-xl">{CRYPTO_ICONS[symbol]}</div>
+                        <div>
+                          <div className="font-bold text-sm dark:text-white">{symbol}</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">{CRYPTO_NAMES[symbol]}</div>
+                        </div>
                       </div>
-                      <PriceChange changePct={info.change_pct} />
+                      <div className="text-right">
+                        <div className="font-semibold dark:text-white">${info.price?.toLocaleString(undefined, { maximumFractionDigits: 2 })}</div>
+                        <PriceChange changePct={info.change_pct} />
+                      </div>
                     </div>
                   ))}
                 </div>
-                <button onClick={() => setActiveView('markets')} className="text-purple-600 dark:text-purple-400 text-sm font-medium mt-3 hover:underline">View all markets →</button>
+                {lastPriceUpdate && <div className="text-xs text-gray-400 mt-3">Updated {lastPriceUpdate.toLocaleTimeString()}</div>}
               </div>
             )}
 
+            {/* Recent activity */}
             {dashboard?.recent_receipts?.length > 0 && (
-              <div className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-md border border-gray-100 dark:border-gray-800">
-                <h2 className="text-lg font-bold mb-4 dark:text-white">Recent Activity</h2>
-                {dashboard.recent_receipts.map((receipt) => (
-                  <div key={receipt.id} className="border-b dark:border-gray-800 last:border-0 py-3">
-                    <div className="flex justify-between items-start mb-2">
+              <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-md border border-gray-100 dark:border-gray-800">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-lg font-bold dark:text-white">Recent activity</h2>
+                  <button onClick={() => setActiveView('history')} className="text-xs text-purple-600 dark:text-purple-400 font-medium hover:underline">View all →</button>
+                </div>
+                {dashboard.recent_receipts.slice(0, 3).map((receipt) => (
+                  <div key={receipt.id} className="flex items-center justify-between py-3 border-b dark:border-gray-800 last:border-0">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-lg">🛒</div>
                       <div>
-                        <div className="font-semibold dark:text-white">{receipt.store}</div>
+                        <div className="font-semibold text-sm dark:text-white">{receipt.store}</div>
                         <div className="text-xs text-gray-500 dark:text-gray-400">{receipt.date} • ${receipt.amount.toFixed(2)}</div>
                       </div>
-                      {receipt.is_featured && <span className="text-xs bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 px-2 py-1 rounded-full">Bonus!</span>}
                     </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="bg-green-50 dark:bg-green-900/20 rounded px-2 py-1"><span className="text-gray-600 dark:text-gray-400">Round-up:</span><span className="font-semibold text-green-700 dark:text-green-400 ml-1">${receipt.round_up.toFixed(2)}</span></div>
-                      <div className="bg-purple-50 dark:bg-purple-900/20 rounded px-2 py-1"><span className="text-gray-600 dark:text-gray-400">Crypto:</span><span className="font-semibold text-purple-700 dark:text-purple-400 ml-1">${receipt.share_value.toFixed(2)}</span></div>
+                    <div className="text-right">
+                      <div className="text-sm font-semibold text-purple-600 dark:text-purple-400">+{receipt.points} pts</div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">${receipt.share_value.toFixed(2)} crypto</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Empty state */}
+            {(!dashboard?.recent_receipts || dashboard.recent_receipts.length === 0) && (
+              <div className="bg-white dark:bg-gray-900 rounded-xl p-8 shadow-md border border-gray-100 dark:border-gray-800 text-center">
+                <div className="text-4xl mb-3">📸</div>
+                <div className="font-bold dark:text-white mb-1">No receipts yet</div>
+                <div className="text-sm text-gray-500 dark:text-gray-400 mb-4">Upload your first receipt to start earning crypto</div>
+                <button onClick={() => setShowUpload(true)} className="px-6 py-2 rounded-xl text-white font-semibold text-sm" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>
+                  Upload receipt
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* HISTORY */}
+        {activeView === 'history' && (
+          <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-md border border-gray-100 dark:border-gray-800">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold dark:text-white">Receipt history</h2>
+              <button onClick={() => setShowUpload(true)} className="flex items-center gap-1 text-sm text-white px-3 py-1.5 rounded-lg font-medium" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>
+                <Upload size={14} />Upload
+              </button>
+            </div>
+            {loading ? (
+              <div className="text-center py-8 text-gray-500">Loading...</div>
+            ) : history.length === 0 ? (
+              <div className="text-center py-8">
+                <Clock size={48} className="mx-auto text-gray-300 dark:text-gray-700 mb-3" />
+                <p className="text-gray-500 dark:text-gray-400">No receipts yet. Upload one to get started!</p>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {history.map((receipt) => (
+                  <div key={receipt.id} className="flex items-center justify-between py-3 border-b dark:border-gray-800 last:border-0">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-lg">🛒</div>
+                      <div>
+                        <div className="font-semibold text-sm dark:text-white flex items-center gap-2">
+                          {receipt.store}
+                          {receipt.is_featured && <span className="text-xs bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 px-1.5 py-0.5 rounded-full">Bonus</span>}
+                        </div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">{receipt.date} • ${receipt.amount.toFixed(2)}</div>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm font-semibold text-purple-600 dark:text-purple-400">+{receipt.points} pts</div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">${receipt.share_value.toFixed(2)} crypto</div>
                     </div>
                   </div>
                 ))}
@@ -472,87 +600,52 @@ export default function App() {
           </div>
         )}
 
-        {activeView === 'upload' && (
-          <div className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-md border border-gray-100 dark:border-gray-800">
-            <h2 className="text-xl font-bold mb-4 dark:text-white">Upload Receipt</h2>
-            <form onSubmit={handleReceiptUpload} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Receipt Image</label>
-                <input type="file" accept="image/*" onChange={(e) => setReceiptFile(e.target.files[0])} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" required />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Store Name</label>
-                <input type="text" value={storeName} onChange={(e) => setStoreName(e.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" placeholder="Target, Walmart, etc." required />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Receipt Total</label>
-                <input type="number" step="0.01" value={receiptAmount} onChange={(e) => setReceiptAmount(e.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" placeholder="47.23" required />
-              </div>
-              <div className="flex items-center gap-2">
-                <input type="checkbox" id="featured" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} className="w-4 h-4 text-purple-600 rounded" />
-                <label htmlFor="featured" className="text-sm text-gray-700 dark:text-gray-300">Contains featured brand items (earn bonus points!)</label>
-              </div>
-              {error && <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">{error}</div>}
-              <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-3 rounded-lg font-semibold hover:from-purple-700 hover:to-blue-700 transition disabled:opacity-50 flex items-center justify-center gap-2">
-                <Upload size={20} />{loading ? 'Uploading...' : 'Upload Receipt'}
-              </button>
-            </form>
-            <div className="mt-6 bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 text-sm">
-              <div className="font-semibold text-blue-900 dark:text-blue-300 mb-2">₿ How Crypto Rewards Work:</div>
-              <ul className="space-y-1 text-blue-800 dark:text-blue-400">
-                <li>• Every receipt: 25 points minimum</li>
-                <li>• Featured brands: +25–475 bonus points!</li>
-                <li>• 100 points = $1.00 in crypto</li>
-              </ul>
-            </div>
-          </div>
-        )}
-
+        {/* MARKETS */}
         {activeView === 'markets' && (
-          <div className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-md border border-gray-100 dark:border-gray-800">
+          <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-md border border-gray-100 dark:border-gray-800">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold dark:text-white">Live Crypto</h2>
+              <h2 className="text-xl font-bold dark:text-white">Live crypto</h2>
               <button onClick={() => fetchCryptoPrices()} className={`flex items-center gap-1 text-sm text-purple-600 dark:text-purple-400 hover:text-purple-800 transition ${pricesLoading ? 'opacity-50' : ''}`}>
                 <RefreshCw size={14} className={pricesLoading ? 'animate-spin' : ''} />Refresh
               </button>
             </div>
-            {lastPriceUpdate && <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Last updated: {lastPriceUpdate.toLocaleTimeString()} • Auto-refreshes every 5 min</p>}
+            {lastPriceUpdate && <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Updated {lastPriceUpdate.toLocaleTimeString()} • Auto-refreshes every 5 min</p>}
             {Object.keys(cryptoPrices).length === 0 ? (
               <div className="text-center py-8 text-gray-500">{pricesLoading ? 'Loading live prices...' : 'No price data available'}</div>
             ) : (
               <div className="space-y-3">
                 {Object.entries(cryptoPrices).map(([symbol, info]) => (
-                  <div key={symbol} className="border dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-                    <div className="flex justify-between items-center">
-                      <div className="flex items-center gap-3">
-                        <div className="text-2xl">{CRYPTO_ICONS[symbol]}</div>
-                        <div>
-                          <div className="font-bold text-lg dark:text-white">{symbol}</div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">{CRYPTO_NAMES[symbol]}</div>
-                        </div>
+                  <div key={symbol} className="flex justify-between items-center p-4 border dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                    <div className="flex items-center gap-3">
+                      <div className="text-2xl">{CRYPTO_ICONS[symbol]}</div>
+                      <div>
+                        <div className="font-bold dark:text-white">{symbol}</div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">{CRYPTO_NAMES[symbol]}</div>
                       </div>
-                      <div className="text-right">
-                        <div className="font-semibold text-lg dark:text-white">${info.price?.toLocaleString(undefined, { maximumFractionDigits: 2 })}</div>
-                        <PriceChange changePct={info.change_pct} />
-                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-semibold dark:text-white">${info.price?.toLocaleString(undefined, { maximumFractionDigits: 2 })}</div>
+                      <PriceChange changePct={info.change_pct} />
                     </div>
                   </div>
                 ))}
               </div>
             )}
-            <div className="mt-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg p-3 text-xs text-purple-700 dark:text-purple-400">Prices from Coinbase. Beta version — real crypto trading coming soon.</div>
+            <div className="mt-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg p-3 text-xs text-purple-700 dark:text-purple-400">Prices from Coinbase. Beta — real crypto trading coming soon.</div>
           </div>
         )}
 
+        {/* PORTFOLIO */}
         {activeView === 'portfolio' && (
-          <div className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-md border border-gray-100 dark:border-gray-800">
-            <h2 className="text-xl font-bold mb-4 dark:text-white">My Crypto Portfolio</h2>
+          <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-md border border-gray-100 dark:border-gray-800">
+            <h2 className="text-xl font-bold mb-4 dark:text-white">My crypto portfolio</h2>
             {loading ? (
               <div className="text-center py-8 text-gray-500">Loading...</div>
             ) : portfolio.length === 0 ? (
               <div className="text-center py-8">
                 <Wallet size={48} className="mx-auto text-gray-300 dark:text-gray-700 mb-3" />
-                <p className="text-gray-500 dark:text-gray-400">No crypto yet. Upload receipts to start earning!</p>
+                <p className="text-gray-500 dark:text-gray-400 mb-4">No crypto yet. Upload receipts to start earning!</p>
+                <button onClick={() => setShowUpload(true)} className="px-6 py-2 rounded-xl text-white font-semibold text-sm" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>Upload receipt</button>
               </div>
             ) : (
               <div className="space-y-3">
@@ -561,28 +654,23 @@ export default function App() {
                   const livePrice = liveInfo?.price || holding.current_price;
                   const liveValue = holding.amount_crypto * livePrice;
                   return (
-                    <div key={idx} className="border dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <div className="font-bold text-lg dark:text-white">{CRYPTO_ICONS[holding.symbol]} {holding.symbol}</div>
-                          <div className="text-sm text-gray-600 dark:text-gray-400">{holding.amount_crypto.toFixed(8)} {holding.symbol}</div>
-                          <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">{holding.source === 'receipt' ? '📸 Receipt rewards' : holding.source === 'roundup' ? '💰 Round-ups' : '💰📸 Mixed'}</div>
-                        </div>
-                        <div className="text-right">
-                          <div className="font-semibold text-lg dark:text-white">${liveValue.toFixed(2)}</div>
-                          <div className="text-sm text-gray-500 dark:text-gray-400">${livePrice?.toLocaleString(undefined, { maximumFractionDigits: 2 })}/{holding.symbol}</div>
-                          {liveInfo && <PriceChange changePct={liveInfo.change_pct} />}
-                        </div>
+                    <div key={idx} className="flex justify-between items-center p-4 border dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                      <div>
+                        <div className="font-bold text-lg dark:text-white">{CRYPTO_ICONS[holding.symbol]} {holding.symbol}</div>
+                        <div className="text-sm text-gray-600 dark:text-gray-400">{holding.amount_crypto.toFixed(8)} {holding.symbol}</div>
+                        <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">{holding.source === 'receipt' ? '📸 Receipt rewards' : holding.source === 'roundup' ? '💰 Round-ups' : '💰📸 Mixed'}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-semibold text-lg dark:text-white">${liveValue.toFixed(2)}</div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400">${livePrice?.toLocaleString(undefined, { maximumFractionDigits: 2 })}/{holding.symbol}</div>
+                        {liveInfo && <PriceChange changePct={liveInfo.change_pct} />}
                       </div>
                     </div>
                   );
                 })}
-                <div className="border-t dark:border-gray-800 pt-4 mt-4">
-                  <div className="flex justify-between items-center font-bold text-lg">
-                    <span className="dark:text-white">Total Value</span>
-                    <span className="text-purple-600 dark:text-purple-400">${portfolio.reduce((sum, h) => { const p = cryptoPrices[h.symbol]?.price || h.current_price || 0; return sum + h.amount_crypto * p; }, 0).toFixed(2)}</span>
-                  </div>
-                  {lastPriceUpdate && <div className="text-xs text-gray-400 text-right mt-1">Live prices as of {lastPriceUpdate.toLocaleTimeString()}</div>}
+                <div className="border-t dark:border-gray-800 pt-4 mt-4 flex justify-between items-center font-bold text-lg">
+                  <span className="dark:text-white">Total value</span>
+                  <span className="text-purple-600 dark:text-purple-400">${portfolio.reduce((sum, h) => { const p = cryptoPrices[h.symbol]?.price || h.current_price || 0; return sum + h.amount_crypto * p; }, 0).toFixed(2)}</span>
                 </div>
               </div>
             )}
