@@ -7,6 +7,11 @@ const CRYPTO_NAMES = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', DOGE: 'Do
 const CRYPTO_ICONS = { BTC: '₿', ETH: 'Ξ', SOL: '◎', DOGE: 'Ð' };
 const CRYPTO_AMOUNTS = { BTC: '0.0000038', ETH: '0.000078', SOL: '0.0017', DOGE: '1.67' };
 
+const CATEGORY_ICONS = {
+  grocery: '🛒', restaurant: '🍔', gas: '⛽', pharmacy: '💊',
+  retail: '🛍️', entertainment: '🎬', travel: '✈️', other: '🧾'
+};
+
 function PriceChange({ changePct }) {
   if (changePct === undefined || changePct === null) return null;
   const isUp = changePct >= 0;
@@ -23,6 +28,7 @@ function UploadModal({ onClose, onSuccess, token }) {
   const [receiptFile, setReceiptFile] = useState(null);
   const [receiptAmount, setReceiptAmount] = useState('');
   const [storeName, setStoreName] = useState('');
+  const [zipCode, setZipCode] = useState('');
   const [isFeatured, setIsFeatured] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -37,6 +43,7 @@ function UploadModal({ onClose, onSuccess, token }) {
       formData.append('amount', receiptAmount);
       formData.append('store_name', storeName);
       formData.append('is_featured', isFeatured.toString());
+      if (zipCode) formData.append('zip_code', zipCode);
       const response = await fetch(`${API_BASE_URL}/receipts/upload`, {
         method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData
       });
@@ -73,6 +80,10 @@ function UploadModal({ onClose, onSuccess, token }) {
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Receipt Total</label>
             <input type="number" step="0.01" value={receiptAmount} onChange={(e) => setReceiptAmount(e.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" placeholder="47.23" required />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Zip Code <span className="text-gray-400 font-normal">(optional)</span></label>
+            <input type="text" value={zipCode} onChange={(e) => setZipCode(e.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" placeholder="e.g. 90210" maxLength={10} />
           </div>
           <div className="flex items-center gap-2">
             <input type="checkbox" id="featured" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} className="w-4 h-4 text-purple-600 rounded" />
@@ -530,7 +541,7 @@ export default function App() {
                 {dashboard.recent_receipts.slice(0, 3).map((receipt) => (
                   <div key={receipt.id} className="flex items-center justify-between py-3 border-b dark:border-gray-800 last:border-0">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-lg">🛒</div>
+                      <div className="w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-lg">{CATEGORY_ICONS[receipt.category] || '🧾'}</div>
                       <div>
                         <div className="font-semibold text-sm dark:text-white">{receipt.store}</div>
                         <div className="text-xs text-gray-500 dark:text-gray-400">{receipt.date} • ${receipt.amount.toFixed(2)}</div>
@@ -580,7 +591,7 @@ export default function App() {
                 {history.map((receipt) => (
                   <div key={receipt.id} className="flex items-center justify-between py-3 border-b dark:border-gray-800 last:border-0">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-lg">🛒</div>
+                      <div className="w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-lg">{CATEGORY_ICONS[receipt.category] || '🧾'}</div>
                       <div>
                         <div className="font-semibold text-sm dark:text-white flex items-center gap-2">
                           {receipt.store}
