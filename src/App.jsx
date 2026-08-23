@@ -231,8 +231,8 @@ export default function App() {
               Karat
             </h1>
             <p className="text-gray-600 text-sm">Earn crypto rewards on every purchase</p>
-            <p className="text-xs text-amber-600 mt-2 bg-amber-50 px-3 py-1 rounded-full inline-block">
-              ⚠️ Simulated — No Real Money
+            <p className="text-xs text-purple-600 mt-2 bg-purple-50 px-3 py-1 rounded-full inline-block">
+              🚀 Beta — Early Access
             </p>
           </div>
 
@@ -261,7 +261,7 @@ export default function App() {
               {loading ? 'Loading...' : isLogin ? 'Login' : 'Create Account'}
             </button>
           </form>
-          <p className="text-xs text-gray-500 text-center mt-6">Simulated demo for testing purposes only.</p>
+          <p className="text-xs text-gray-500 text-center mt-6">By continuing, you agree to our Terms of Service.</p>
         </div>
       </div>
     );
@@ -466,8 +466,8 @@ export default function App() {
                 ))}
               </div>
             )}
-            <div className="mt-4 bg-amber-50 rounded-lg p-3 text-xs text-amber-700">
-              Prices from Coinbase. Simulated portfolio only — no real trades executed.
+            <div className="mt-4 bg-purple-50 rounded-lg p-3 text-xs text-purple-700">
+              Prices from Coinbase. Beta version — real crypto trading coming soon.
             </div>
           </div>
         )}

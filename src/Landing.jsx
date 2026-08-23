@@ -201,6 +201,7 @@ export default function Landing() {
             <li><a href="#how">How it Works</a></li>
             <li><a href="#coins">Crypto</a></li>
             <li><a href="#why">Why Karat</a></li>
+            <li><a href="/app">Sign In</a></li>
             <li><a href="/app" className="l-nav-cta">Get Started</a></li>
           </ul>
         </nav>
@@ -307,7 +308,7 @@ export default function Landing() {
 
         {/* FOOTER */}
         <footer className="l-footer">
-          <p><span>Karat</span> — Simulated demo. Not financial advice. No real crypto is traded.</p>
+          <p><span>Karat</span> — Beta. Not financial advice. Always do your own research.</p>
         </footer>
       </div>
     </>
