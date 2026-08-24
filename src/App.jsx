@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { TrendingUp, Wallet, LogOut, Upload, BarChart3, ArrowUpRight, ArrowDownRight, RefreshCw, LayoutDashboard, Moon, Sun, Clock, X } from 'lucide-react';
+import { TrendingUp, Wallet, LogOut, Upload, BarChart3, ArrowUpRight, ArrowDownRight, RefreshCw, LayoutDashboard, Moon, Sun, Clock, X, Settings, User, Send } from 'lucide-react';
 
 const API_BASE_URL = 'https://web-production-65513.up.railway.app/api';
 
@@ -121,6 +121,214 @@ function SuccessModal({ receipt, onClose }) {
         <button onClick={onClose} className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2">
           <LayoutDashboard size={18} />Back to dashboard
         </button>
+      </div>
+    </div>
+  );
+}
+
+// ==================== WITHDRAWAL MODAL ====================
+function WithdrawalModal({ holding, cryptoPrices, token, onClose, onSuccess }) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const livePrice = cryptoPrices[holding.symbol]?.price || 0;
+  const usdValue = holding.amount_crypto * livePrice;
+
+  const handleWithdraw = async () => {
+    setLoading(true); setError('');
+    try {
+      const response = await fetch(`${API_BASE_URL}/wallet/withdraw`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ symbol: holding.symbol, amount_crypto: holding.amount_crypto })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Withdrawal failed');
+      onSuccess(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm p-6">
+        <div className="flex justify-between items-center mb-5">
+          <h2 className="text-lg font-bold dark:text-white">Withdraw {holding.symbol}</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><X size={20} /></button>
+        </div>
+        <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 mb-5">
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-sm text-gray-500 dark:text-gray-400">Amount</span>
+            <span className="font-bold dark:text-white">{holding.amount_crypto.toFixed(8)} {holding.symbol}</span>
+          </div>
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-sm text-gray-500 dark:text-gray-400">USD Value</span>
+            <span className="font-bold text-purple-600">${usdValue.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-gray-500 dark:text-gray-400">Network fee</span>
+            <span className="text-sm text-gray-500 dark:text-gray-400">Varies by network</span>
+          </div>
+        </div>
+        <div className="bg-amber-50 dark:bg-amber-900/20 rounded-lg p-3 text-xs text-amber-700 dark:text-amber-400 mb-5">
+          ⚠️ Withdrawals are sent to your saved wallet address. Make sure it's correct in Settings before proceeding.
+        </div>
+        {error && <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm mb-4">{error}</div>}
+        {usdValue < 5 ? (
+          <div className="text-center text-sm text-gray-500 dark:text-gray-400 py-2">
+            Minimum withdrawal is $5.00. Keep earning to unlock withdrawal!
+          </div>
+        ) : (
+          <button onClick={handleWithdraw} disabled={loading} className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-3 rounded-xl font-semibold disabled:opacity-50 flex items-center justify-center gap-2">
+            <Send size={16} />{loading ? 'Processing...' : `Withdraw ${holding.symbol}`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ==================== PROFILE PAGE ====================
+function ProfilePage({ token, onBack, darkMode, setDarkMode }) {
+  const [profile, setProfile] = useState(null);
+  const [walletAddress, setWalletAddress] = useState('');
+  const [selectedCrypto, setSelectedCrypto] = useState('BTC');
+  const [name, setName] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/profile`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        setProfile(data);
+        setWalletAddress(data.wallet_address || '');
+        setSelectedCrypto(data.receipt_crypto || 'BTC');
+        setName(data.name || '');
+      } catch (err) {
+        setError('Failed to load profile');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProfile();
+  }, [token]);
+
+  const handleSave = async () => {
+    setSaving(true); setError(''); setSaved(false);
+    try {
+      const response = await fetch(`${API_BASE_URL}/profile/update`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wallet_address: walletAddress, receipt_crypto: selectedCrypto, name })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Save failed');
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-blue-50 dark:from-gray-950 dark:to-gray-900">
+      <div className="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-6 shadow-lg">
+        <div className="max-w-4xl mx-auto flex items-center gap-4">
+          <button onClick={onBack} className="bg-white/20 p-2 rounded-lg hover:bg-white/30 transition">
+            <X size={18} />
+          </button>
+          <h1 className="text-xl font-bold">Profile & Settings</h1>
+        </div>
+      </div>
+
+      <div className="max-w-4xl mx-auto p-4 space-y-4">
+        {loading ? (
+          <div className="text-center py-12 text-gray-500">Loading...</div>
+        ) : (
+          <>
+            {/* Account info */}
+            <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-md border border-gray-100 dark:border-gray-800">
+              <h2 className="font-bold text-lg mb-4 dark:text-white flex items-center gap-2"><User size={18} /> Account</h2>
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Name</label>
+                  <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
+                  <input type="text" value={profile?.email || ''} disabled className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-400 rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed" />
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500 dark:text-gray-400">Member since</span>
+                  <span className="font-medium dark:text-white">{profile?.member_since}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500 dark:text-gray-400">Total points earned</span>
+                  <span className="font-medium text-purple-600">{profile?.total_points?.toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Reward crypto */}
+            <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-md border border-gray-100 dark:border-gray-800">
+              <h2 className="font-bold text-lg mb-4 dark:text-white">Reward Crypto</h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">Choose which crypto you earn from receipt uploads</p>
+              <div className="grid grid-cols-2 gap-3">
+                {Object.entries(CRYPTO_NAMES).map(([symbol, name]) => (
+                  <button key={symbol} onClick={() => setSelectedCrypto(symbol)}
+                    className={`rounded-xl p-3 text-center border-2 transition ${selectedCrypto === symbol ? 'border-purple-600 bg-purple-50 dark:bg-purple-900/20' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'}`}>
+                    <div className="text-xl">{CRYPTO_ICONS[symbol]}</div>
+                    <div className="font-semibold text-sm mt-1 dark:text-white">{name}</div>
+                    <div className="text-xs text-gray-400">{symbol}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Wallet address */}
+            <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-md border border-gray-100 dark:border-gray-800">
+              <h2 className="font-bold text-lg mb-2 dark:text-white flex items-center gap-2"><Wallet size={18} /> Withdrawal Wallet</h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">Add your crypto wallet address to withdraw your earnings</p>
+              <input
+                type="text"
+                value={walletAddress}
+                onChange={(e) => setWalletAddress(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none font-mono text-sm"
+                placeholder="e.g. bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh"
+              />
+              <div className="mt-2 text-xs text-gray-400">Make sure this matches your chosen reward crypto ({selectedCrypto})</div>
+            </div>
+
+            {/* Dark mode */}
+            <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-md border border-gray-100 dark:border-gray-800">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="font-bold dark:text-white">Dark Mode</h2>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Switch between light and dark theme</p>
+                </div>
+                <button onClick={() => setDarkMode(!darkMode)} className={`relative w-12 h-6 rounded-full transition-colors ${darkMode ? 'bg-purple-600' : 'bg-gray-300'}`}>
+                  <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${darkMode ? 'translate-x-7' : 'translate-x-1'}`} />
+                </button>
+              </div>
+            </div>
+
+            {error && <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">{error}</div>}
+
+            <button onClick={handleSave} disabled={saving} className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-3 rounded-xl font-semibold disabled:opacity-50 flex items-center justify-center gap-2">
+              {saving ? 'Saving...' : saved ? '✓ Saved!' : 'Save Changes'}
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -283,6 +491,9 @@ export default function App() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [showWithdrawal, setShowWithdrawal] = useState(false);
+  const [withdrawalHolding, setWithdrawalHolding] = useState(null);
   const [lastReceipt, setLastReceipt] = useState(null);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
 
@@ -438,11 +649,14 @@ export default function App() {
 
   if (showOnboarding) return <Onboarding onComplete={() => { setShowOnboarding(false); localStorage.setItem('onboarding_complete', 'true'); fetchDashboard(token); }} />;
 
+  if (showProfile) return <ProfilePage token={token} onBack={() => setShowProfile(false)} darkMode={darkMode} setDarkMode={setDarkMode} />;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 to-blue-50 dark:from-gray-950 dark:to-gray-900">
 
       {showUpload && <UploadModal token={token} onClose={() => setShowUpload(false)} onSuccess={handleUploadSuccess} />}
       {showSuccess && <SuccessModal receipt={lastReceipt} onClose={() => { setShowSuccess(false); setActiveView('dashboard'); }} />}
+      {showWithdrawal && withdrawalHolding && <WithdrawalModal holding={withdrawalHolding} cryptoPrices={cryptoPrices} token={token} onClose={() => setShowWithdrawal(false)} onSuccess={(data) => { setShowWithdrawal(false); alert(data.message); fetchPortfolio(); }} />}
 
       {/* HEADER */}
       <div className="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-6 shadow-lg">
@@ -452,6 +666,9 @@ export default function App() {
             <div className="flex items-center gap-2">
               <button onClick={() => setDarkMode(!darkMode)} className="p-2 bg-white/20 rounded-lg hover:bg-white/30 transition">
                 {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+              </button>
+              <button onClick={() => setShowProfile(true)} className="p-2 bg-white/20 rounded-lg hover:bg-white/30 transition">
+                <Settings size={16} />
               </button>
               <button onClick={handleLogout} className="flex items-center gap-2 bg-white/20 px-4 py-2 rounded-lg hover:bg-white/30 transition">
                 <LogOut size={18} /><span className="text-sm">Logout</span>
@@ -665,17 +882,29 @@ export default function App() {
                   const livePrice = liveInfo?.price || holding.current_price;
                   const liveValue = holding.amount_crypto * livePrice;
                   return (
-                    <div key={idx} className="flex justify-between items-center p-4 border dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-                      <div>
-                        <div className="font-bold text-lg dark:text-white">{CRYPTO_ICONS[holding.symbol]} {holding.symbol}</div>
-                        <div className="text-sm text-gray-600 dark:text-gray-400">{holding.amount_crypto.toFixed(8)} {holding.symbol}</div>
-                        <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">{holding.source === 'receipt' ? '📸 Receipt rewards' : holding.source === 'roundup' ? '💰 Round-ups' : '💰📸 Mixed'}</div>
+                    <div key={idx} className="p-4 border dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                      <div className="flex justify-between items-start mb-3">
+                        <div>
+                          <div className="font-bold text-lg dark:text-white">{CRYPTO_ICONS[holding.symbol]} {holding.symbol}</div>
+                          <div className="text-sm text-gray-600 dark:text-gray-400">{holding.amount_crypto.toFixed(8)} {holding.symbol}</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">{holding.source === 'receipt' ? '📸 Receipt rewards' : holding.source === 'roundup' ? '💰 Round-ups' : '💰📸 Mixed'}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-semibold text-lg dark:text-white">${liveValue.toFixed(2)}</div>
+                          <div className="text-sm text-gray-500 dark:text-gray-400">${livePrice?.toLocaleString(undefined, { maximumFractionDigits: 2 })}/{holding.symbol}</div>
+                          {liveInfo && <PriceChange changePct={liveInfo.change_pct} />}
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <div className="font-semibold text-lg dark:text-white">${liveValue.toFixed(2)}</div>
-                        <div className="text-sm text-gray-500 dark:text-gray-400">${livePrice?.toLocaleString(undefined, { maximumFractionDigits: 2 })}/{holding.symbol}</div>
-                        {liveInfo && <PriceChange changePct={liveInfo.change_pct} />}
-                      </div>
+                      {liveValue >= 5 ? (
+                        <button onClick={() => { setWithdrawalHolding(holding); setShowWithdrawal(true); }}
+                          className="w-full flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium text-white" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>
+                          <Send size={14} />Withdraw {holding.symbol}
+                        </button>
+                      ) : (
+                        <div className="w-full text-center py-2 rounded-lg text-xs text-gray-400 dark:text-gray-600 bg-gray-50 dark:bg-gray-800">
+                          ${(5 - liveValue).toFixed(2)} more to unlock withdrawal
+                        </div>
+                      )}
                     </div>
                   );
                 })}
