@@ -694,7 +694,7 @@ export default function App() {
       {/* NAV — Home, History, Markets, Portfolio */}
       <div className="bg-white dark:bg-gray-900 shadow-md sticky top-0 z-10 border-b border-gray-100 dark:border-gray-800">
         <div className="max-w-4xl mx-auto flex justify-around py-3">
-          {[['dashboard', TrendingUp, 'Home'], ['history', Clock, 'History'], ['markets', BarChart3, 'Markets'], ['portfolio', Wallet, 'Portfolio']].map(([view, Icon, label]) => (
+          {[['dashboard', TrendingUp, 'Home'], ['history', Clock, 'History'], ['markets', BarChart3, 'Markets'], ['portfolio', Send, 'Withdraw']].map(([view, Icon, label]) => (
             <button key={view} onClick={() => setActiveView(view)} className={`flex flex-col items-center ${activeView === view ? 'text-purple-600' : 'text-gray-400 dark:text-gray-600'}`}>
               <Icon size={24} /><span className="text-xs mt-1">{label}</span>
             </button>
@@ -863,56 +863,112 @@ export default function App() {
           </div>
         )}
 
-        {/* PORTFOLIO */}
+        {/* WITHDRAW */}
         {activeView === 'portfolio' && (
-          <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-md border border-gray-100 dark:border-gray-800">
-            <h2 className="text-xl font-bold mb-4 dark:text-white">My crypto portfolio</h2>
+          <div className="space-y-4">
+
+            {/* Total withdrawable header */}
+            <div className="rounded-xl p-5 text-white shadow-md" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>
+              <div className="text-xs opacity-75 mb-1">Total withdrawable</div>
+              <div className="text-3xl font-bold mb-1">
+                ${portfolio.reduce((sum, h) => { const p = cryptoPrices[h.symbol]?.price || 0; return sum + h.amount_crypto * p; }, 0).toFixed(2)}
+              </div>
+              <div className="text-xs opacity-60">Across all crypto holdings</div>
+            </div>
+
+            {/* Minimum notice */}
+            <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex gap-3 items-start">
+              <span className="text-xl">⚠️</span>
+              <div>
+                <div className="font-semibold text-amber-700 dark:text-amber-400 text-sm mb-1">$5.00 minimum withdrawal</div>
+                <div className="text-xs text-amber-600 dark:text-amber-500">Holdings below $5.00 show a progress bar. Keep uploading receipts to unlock withdrawal.</div>
+              </div>
+            </div>
+
+            {/* Wallet status */}
+            {(() => {
+              const walletAddress = localStorage.getItem('wallet_address') || '';
+              return (
+                <div className="bg-white dark:bg-gray-900 rounded-xl p-4 shadow-md border border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>👛</div>
+                    <div>
+                      <div className="font-semibold text-sm dark:text-white">Withdrawal wallet</div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                        {walletAddress ? `${walletAddress.slice(0, 16)}...` : 'No wallet set'}
+                      </div>
+                    </div>
+                  </div>
+                  <button onClick={() => setShowProfile(true)} className={`text-xs px-3 py-1.5 rounded-full font-medium ${walletAddress ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400' : 'bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400'}`}>
+                    {walletAddress ? '✓ Set' : '+ Add wallet'}
+                  </button>
+                </div>
+              );
+            })()}
+
+            {/* No wallet warning */}
+            <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-100 dark:border-purple-800 rounded-xl p-3 flex gap-2 items-center text-xs text-purple-700 dark:text-purple-400">
+              <span>💡</span>
+              <span>Go to <button onClick={() => setShowProfile(true)} className="font-semibold underline">Settings</button> to add your crypto wallet address before withdrawing.</span>
+            </div>
+
+            {/* Holdings */}
             {loading ? (
               <div className="text-center py-8 text-gray-500">Loading...</div>
             ) : portfolio.length === 0 ? (
-              <div className="text-center py-8">
+              <div className="bg-white dark:bg-gray-900 rounded-xl p-8 shadow-md border border-gray-100 dark:border-gray-800 text-center">
                 <Wallet size={48} className="mx-auto text-gray-300 dark:text-gray-700 mb-3" />
                 <p className="text-gray-500 dark:text-gray-400 mb-4">No crypto yet. Upload receipts to start earning!</p>
                 <button onClick={() => setShowUpload(true)} className="px-6 py-2 rounded-xl text-white font-semibold text-sm" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>Upload receipt</button>
               </div>
             ) : (
-              <div className="space-y-3">
+              <>
+                <div className="text-xs font-semibold text-gray-400 dark:text-gray-600 uppercase tracking-widest px-1">Your holdings</div>
                 {portfolio.map((holding, idx) => {
                   const liveInfo = cryptoPrices[holding.symbol];
-                  const livePrice = liveInfo?.price || holding.current_price;
+                  const livePrice = liveInfo?.price || holding.current_price || 0;
                   const liveValue = holding.amount_crypto * livePrice;
+                  const progress = Math.min((liveValue / 5) * 100, 100);
+                  const unlocked = liveValue >= 5;
                   return (
-                    <div key={idx} className="p-4 border dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                    <div key={idx} className="bg-white dark:bg-gray-900 rounded-xl p-4 shadow-md border border-gray-100 dark:border-gray-800">
                       <div className="flex justify-between items-start mb-3">
-                        <div>
-                          <div className="font-bold text-lg dark:text-white">{CRYPTO_ICONS[holding.symbol]} {holding.symbol}</div>
-                          <div className="text-sm text-gray-600 dark:text-gray-400">{holding.amount_crypto.toFixed(8)} {holding.symbol}</div>
-                          <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">{holding.source === 'receipt' ? '📸 Receipt rewards' : holding.source === 'roundup' ? '💰 Round-ups' : '💰📸 Mixed'}</div>
+                        <div className="flex items-center gap-3">
+                          <div className="text-2xl">{CRYPTO_ICONS[holding.symbol]}</div>
+                          <div>
+                            <div className="font-bold dark:text-white">{CRYPTO_NAMES[holding.symbol]}</div>
+                            <div className="text-xs text-gray-500 dark:text-gray-400">{holding.amount_crypto.toFixed(8)} {holding.symbol}</div>
+                          </div>
                         </div>
                         <div className="text-right">
-                          <div className="font-semibold text-lg dark:text-white">${liveValue.toFixed(2)}</div>
-                          <div className="text-sm text-gray-500 dark:text-gray-400">${livePrice?.toLocaleString(undefined, { maximumFractionDigits: 2 })}/{holding.symbol}</div>
-                          {liveInfo && <PriceChange changePct={liveInfo.change_pct} />}
+                          <div className="font-bold text-lg dark:text-white">${liveValue.toFixed(2)}</div>
+                          <PriceChange changePct={liveInfo?.change_pct} />
                         </div>
                       </div>
-                      {liveValue >= 5 ? (
+
+                      {unlocked ? (
                         <button onClick={() => { setWithdrawalHolding(holding); setShowWithdrawal(true); }}
-                          className="w-full flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium text-white" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>
-                          <Send size={14} />Withdraw {holding.symbol}
+                          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold text-white" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>
+                          <Send size={14} />Withdraw {holding.symbol} → My Wallet
                         </button>
                       ) : (
-                        <div className="w-full text-center py-2 rounded-lg text-xs text-gray-400 dark:text-gray-600 bg-gray-50 dark:bg-gray-800">
-                          ${(5 - liveValue).toFixed(2)} more to unlock withdrawal
+                        <div>
+                          <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1.5">
+                            <span>Progress to withdrawal</span>
+                            <span>${liveValue.toFixed(2)} / $5.00</span>
+                          </div>
+                          <div className="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-2 mb-2 overflow-hidden">
+                            <div className="h-2 rounded-full transition-all" style={{width:`${progress}%`, background:'linear-gradient(135deg,#7c3aed,#2563eb)'}} />
+                          </div>
+                          <div className="text-center text-xs text-gray-400 dark:text-gray-600">
+                            ${(5 - liveValue).toFixed(2)} more needed to unlock withdrawal
+                          </div>
                         </div>
                       )}
                     </div>
                   );
                 })}
-                <div className="border-t dark:border-gray-800 pt-4 mt-4 flex justify-between items-center font-bold text-lg">
-                  <span className="dark:text-white">Total value</span>
-                  <span className="text-purple-600 dark:text-purple-400">${portfolio.reduce((sum, h) => { const p = cryptoPrices[h.symbol]?.price || h.current_price || 0; return sum + h.amount_crypto * p; }, 0).toFixed(2)}</span>
-                </div>
-              </div>
+              </>
             )}
           </div>
         )}
