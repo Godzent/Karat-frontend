@@ -5,7 +5,12 @@ const API_BASE_URL = 'https://web-production-65513.up.railway.app/api';
 
 const CRYPTO_NAMES = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', DOGE: 'Dogecoin' };
 const CRYPTO_ICONS = { BTC: '₿', ETH: 'Ξ', SOL: '◎', DOGE: 'Ð' };
-const CRYPTO_AMOUNTS = { BTC: '0.0000038', ETH: '0.000078', SOL: '0.0017', DOGE: '1.67' };
+
+// Crypto amounts from rewards are tiny (e.g. 0.00000038 BTC); show up to 8 decimals without trailing zeros.
+function formatCrypto(amount) {
+  if (amount === undefined || amount === null || !isFinite(amount)) return '—';
+  return Number(amount).toFixed(amount < 1 ? 8 : 4).replace(/\.?0+$/, '');
+}
 
 const CATEGORY_ICONS = {
   grocery: '🛒', restaurant: '🍔', gas: '⛽', pharmacy: '💊',
@@ -109,13 +114,15 @@ function SuccessModal({ receipt, onClose }) {
         <div className="text-sm text-gray-500 dark:text-gray-400 mb-6">You just earned crypto. Check your portfolio to see it grow.</div>
         <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-100 dark:border-gray-700 flex justify-around mb-6">
           <div className="text-center">
-            <div className="text-2xl font-bold text-purple-600">{receipt?.points || 25}</div>
+            <div className="text-2xl font-bold text-purple-600">{receipt?.points ?? '—'}</div>
             <div className="text-xs text-gray-400">Points earned</div>
           </div>
           <div className="w-px bg-gray-200 dark:bg-gray-700"></div>
           <div className="text-center">
-            <div className="text-2xl font-bold text-purple-600">${receipt?.share_value?.toFixed(2) || '0.25'}</div>
-            <div className="text-xs text-gray-400">Crypto value</div>
+            <div className="text-2xl font-bold text-purple-600">{formatCrypto(receipt?.crypto_earned)}</div>
+            <div className="text-xs text-gray-400">
+              {receipt?.crypto_symbol || 'Crypto'} earned{receipt?.share_value != null && ` ($${receipt.share_value.toFixed(3)})`}
+            </div>
           </div>
         </div>
         <button onClick={onClose} className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2">
@@ -343,7 +350,28 @@ function Onboarding({ onComplete }) {
   const [storeName, setStoreName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [earned, setEarned] = useState(null);
   const dots = [step === 1, step === 2, step === 3 || step === 4];
+
+  // Save the chosen reward crypto before the first upload, so that receipt is paid in it.
+  const handleChooseCrypto = async () => {
+    setLoading(true); setError('');
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_BASE_URL}/profile/update`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ receipt_crypto: selectedCrypto })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not save your choice');
+      setStep(2);
+    } catch (err) {
+      setError(err.message || 'Could not save your choice');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleUpload = async (e) => {
     e.preventDefault();
@@ -361,6 +389,7 @@ function Onboarding({ onComplete }) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Upload failed');
+      setEarned(data.receipt);
       setStep(4);
     } catch (err) {
       setError(err.message || 'Upload failed');
@@ -390,8 +419,9 @@ function Onboarding({ onComplete }) {
                 </button>
               ))}
             </div>
-            <button onClick={() => setStep(2)} className="w-full py-3 rounded-xl text-white font-semibold" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>
-              Continue with {CRYPTO_NAMES[selectedCrypto]}
+            {error && <div className="text-red-600 text-xs bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg mb-3">{error}</div>}
+            <button onClick={handleChooseCrypto} disabled={loading} className="w-full py-3 rounded-xl text-white font-semibold disabled:opacity-50" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>
+              {loading ? 'Saving...' : `Continue with ${CRYPTO_NAMES[selectedCrypto]}`}
             </button>
           </>
         )}
@@ -457,13 +487,13 @@ function Onboarding({ onComplete }) {
             <div className="text-sm text-gray-500 dark:text-gray-400 mb-6">You just earned your first {selectedCrypto}. Check your portfolio to see it grow.</div>
             <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-100 dark:border-gray-700 flex justify-around mb-6">
               <div className="text-center">
-                <div className="text-2xl font-bold text-purple-600">25</div>
+                <div className="text-2xl font-bold text-purple-600">{earned?.points ?? '—'}</div>
                 <div className="text-xs text-gray-400">Points earned</div>
               </div>
               <div className="w-px bg-gray-200 dark:bg-gray-700"></div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-purple-600">{CRYPTO_AMOUNTS[selectedCrypto]}</div>
-                <div className="text-xs text-gray-400">{selectedCrypto} earned</div>
+                <div className="text-2xl font-bold text-purple-600">{formatCrypto(earned?.crypto_earned)}</div>
+                <div className="text-xs text-gray-400">{earned?.crypto_symbol || selectedCrypto} earned</div>
               </div>
             </div>
             <button onClick={() => onComplete(selectedCrypto)} className="w-full py-3 rounded-xl text-white font-semibold flex items-center justify-center gap-2" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>
@@ -634,7 +664,7 @@ export default function App() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Password</label>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" placeholder="••••••••" required />
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" placeholder="••••••••" required minLength={isLogin ? undefined : 8} />
             </div>
             {error && <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">{error}</div>}
             <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-3 rounded-lg font-semibold hover:from-purple-700 hover:to-blue-700 transition disabled:opacity-50">
