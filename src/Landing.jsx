@@ -245,8 +245,8 @@ export default function Landing() {
               </div>
               <div className="l-step">
                 <div className="l-step-icon">⚡</div>
-                <h3>Earn Points Instantly</h3>
-                <p>Every receipt earns you points. Shop at featured brands and earn massive bonus points on top of your base rewards.</p>
+                <h3>Earn Points on Every Receipt</h3>
+                <p>Every receipt earns you points. Bonus points from featured brand partners are coming soon.</p>
               </div>
               <div className="l-step">
                 <div className="l-step-icon">₿</div>
@@ -286,8 +286,8 @@ export default function Landing() {
                 ['🆓','Completely Free','No subscription fees, no hidden charges. Karat is free to use — we earn when our brand partners earn.'],
                 ['📈','Real Crypto Ownership','Unlike cashback or gift cards, your earnings are real fractional crypto that can grow in value over time.'],
                 ['🔒','Secure & Private','Your data is encrypted and never sold. We only use your receipts to calculate your rewards — nothing else.'],
-                ['⚡','Instant Rewards','No waiting 30 days for cashback to clear. Your crypto rewards are credited the moment your receipt is approved.'],
-                ['🏪','Shop Anywhere','Any store, any receipt. Plus earn bonus points at featured brand partners for even bigger crypto rewards.'],
+                ['⚡','Fast Rewards','No waiting 30 days for cashback to clear. Your rewards count toward your balance after a quick 3-day check.'],
+                ['🏪','Shop Anywhere','Any store, any receipt. Bonus points from featured brand partners are coming soon.'],
               ].map(([icon, title, desc]) => (
                 <div key={title} className="l-why-card">
                   <div className="icon">{icon}</div>

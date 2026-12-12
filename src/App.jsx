@@ -12,6 +12,33 @@ function formatCrypto(amount) {
   return Number(amount).toFixed(amount < 1 ? 8 : 4).replace(/\.?0+$/, '');
 }
 
+// New rewards are held for a few days (abuse check) before they count. Shows e.g. "Dec 15".
+function formatReleaseDate(iso) {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return isNaN(date) ? null : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function PendingNote({ releaseAt }) {
+  const date = formatReleaseDate(releaseAt);
+  return (
+    <div className="bg-amber-50 dark:bg-amber-900/20 rounded-lg px-3 py-2 text-xs text-amber-700 dark:text-amber-400 mb-6">
+      ⏳ Pending a quick check{date ? ` — counts toward your balance on ${date}` : ''}.
+    </div>
+  );
+}
+
+function ReceiptStatus({ receipt }) {
+  if (receipt.status === 'pending') {
+    const date = formatReleaseDate(receipt.release_at);
+    return <div className="text-xs text-amber-600 dark:text-amber-400">⏳ Pending{date ? ` until ${date}` : ''}</div>;
+  }
+  if (receipt.status === 'rejected') {
+    return <div className="text-xs text-red-600 dark:text-red-400">Not approved</div>;
+  }
+  return <div className="text-xs text-gray-500 dark:text-gray-400">${receipt.share_value.toFixed(3)} crypto</div>;
+}
+
 const CATEGORY_ICONS = {
   grocery: '🛒', restaurant: '🍔', gas: '⛽', pharmacy: '💊',
   retail: '🛍️', entertainment: '🎬', travel: '✈️', other: '🧾'
@@ -34,7 +61,6 @@ function UploadModal({ onClose, onSuccess, token }) {
   const [receiptAmount, setReceiptAmount] = useState('');
   const [storeName, setStoreName] = useState('');
   const [zipCode, setZipCode] = useState('');
-  const [isFeatured, setIsFeatured] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -47,7 +73,6 @@ function UploadModal({ onClose, onSuccess, token }) {
       formData.append('receipt_image', receiptFile);
       formData.append('amount', receiptAmount);
       formData.append('store_name', storeName);
-      formData.append('is_featured', isFeatured.toString());
       if (zipCode) formData.append('zip_code', zipCode);
       const response = await fetch(`${API_BASE_URL}/receipts/upload`, {
         method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData
@@ -90,11 +115,8 @@ function UploadModal({ onClose, onSuccess, token }) {
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Zip Code <span className="text-gray-400 font-normal">(optional)</span></label>
             <input type="text" value={zipCode} onChange={(e) => setZipCode(e.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" placeholder="e.g. 90210" maxLength={10} />
           </div>
-          <div className="flex items-center gap-2">
-            <input type="checkbox" id="featured" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} className="w-4 h-4 text-purple-600 rounded" />
-            <label htmlFor="featured" className="text-sm text-gray-700 dark:text-gray-300">Contains featured brand items (bonus points!)</label>
-          </div>
-          {error && <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">{error}</div>}
+          <div className="text-xs text-gray-400">Up to 5 receipts a day, one per store.</div>
+          {error &&<div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">{error}</div>}
           <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-3 rounded-xl font-semibold hover:from-purple-700 hover:to-blue-700 transition disabled:opacity-50 flex items-center justify-center gap-2">
             <Upload size={18} />{loading ? 'Uploading...' : 'Upload & Earn'}
           </button>
@@ -112,6 +134,7 @@ function SuccessModal({ receipt, onClose }) {
         <div className="text-5xl mb-4">🎉</div>
         <div className="text-xl font-bold mb-2 dark:text-white">Receipt uploaded!</div>
         <div className="text-sm text-gray-500 dark:text-gray-400 mb-6">You just earned crypto. Check your portfolio to see it grow.</div>
+        <PendingNote releaseAt={receipt?.release_at} />
         <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-100 dark:border-gray-700 flex justify-around mb-6">
           <div className="text-center">
             <div className="text-2xl font-bold text-purple-600">{receipt?.points ?? '—'}</div>
@@ -383,7 +406,6 @@ function Onboarding({ onComplete }) {
       formData.append('receipt_image', receiptFile);
       formData.append('amount', receiptAmount);
       formData.append('store_name', storeName);
-      formData.append('is_featured', 'false');
       const response = await fetch(`${API_BASE_URL}/receipts/upload`, {
         method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData
       });
@@ -462,7 +484,7 @@ function Onboarding({ onComplete }) {
             <div className="space-y-3 mb-6">
               {[
                 ['📸','Upload any receipt','Grocery stores, restaurants, retail — any purchase counts.'],
-                ['⚡','Earn points instantly','Points are awarded the moment your receipt is processed.'],
+                ['⚡','Earn points on every receipt','Points count toward your balance after a quick 3-day check.'],
                 [`${CRYPTO_ICONS[selectedCrypto]}`,`Points become ${selectedCrypto}`,'Your points automatically convert to fractional crypto in your portfolio.'],
                 ['📈','Watch it grow','Live crypto prices update your portfolio value in real time.'],
               ].map(([icon, title, desc]) => (
@@ -485,6 +507,7 @@ function Onboarding({ onComplete }) {
             <div className="text-5xl mb-4">🎉</div>
             <div className="text-xl font-bold mb-2 dark:text-white">First receipt uploaded!</div>
             <div className="text-sm text-gray-500 dark:text-gray-400 mb-6">You just earned your first {selectedCrypto}. Check your portfolio to see it grow.</div>
+            <PendingNote releaseAt={earned?.release_at} />
             <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-100 dark:border-gray-700 flex justify-around mb-6">
               <div className="text-center">
                 <div className="text-2xl font-bold text-purple-600">{earned?.points ?? '—'}</div>
@@ -714,8 +737,9 @@ export default function App() {
               <div className="text-xl font-bold">{dashboard?.total_points?.toLocaleString() || '0'}</div>
             </div>
             <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3">
-              <div className="text-xs opacity-75">Streak</div>
-              <div className="text-xl font-bold">1 🔥</div>
+              <div className="text-xs opacity-75">Pending</div>
+              <div className="text-xl font-bold">{dashboard?.pending_points?.toLocaleString() || '0'} pts</div>
+              {dashboard?.next_release_at && <div className="text-xs opacity-75">Next on {formatReleaseDate(dashboard.next_release_at)}</div>}
             </div>
           </div>
         </div>
@@ -724,7 +748,7 @@ export default function App() {
       {/* NAV — Home, History, Markets, Portfolio */}
       <div className="bg-white dark:bg-gray-900 shadow-md sticky top-0 z-10 border-b border-gray-100 dark:border-gray-800">
         <div className="max-w-4xl mx-auto flex justify-around py-3">
-          {[['dashboard', TrendingUp, 'Home'], ['history', Clock, 'History'], ['markets', BarChart3, 'Markets'], ['portfolio', Send, 'Withdraw']].map(([view, Icon, label]) => (
+          {[['dashboard', TrendingUp, 'Home'], ['history', Clock, 'History'], ['markets', BarChart3, 'Markets'], ['portfolio', Wallet, 'Wallet']].map(([view, Icon, label]) => (
             <button key={view} onClick={() => setActiveView(view)} className={`flex flex-col items-center ${activeView === view ? 'text-purple-600' : 'text-gray-400 dark:text-gray-600'}`}>
               <Icon size={24} /><span className="text-xs mt-1">{label}</span>
             </button>
@@ -742,7 +766,7 @@ export default function App() {
             <button onClick={() => setShowUpload(true)} className="w-full bg-white dark:bg-gray-900 rounded-xl p-4 shadow-md border border-gray-100 dark:border-gray-800 flex items-center justify-between hover:border-purple-300 dark:hover:border-purple-700 transition">
               <div className="text-left">
                 <div className="font-bold text-gray-900 dark:text-white">Upload a receipt</div>
-                <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Earn points → get crypto instantly</div>
+                <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Earn points → get crypto</div>
               </div>
               <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>📸</div>
             </button>
@@ -796,7 +820,7 @@ export default function App() {
                     </div>
                     <div className="text-right">
                       <div className="text-sm font-semibold text-purple-600 dark:text-purple-400">+{receipt.points} pts</div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">${receipt.share_value.toFixed(2)} crypto</div>
+                      <ReceiptStatus receipt={receipt} />
                     </div>
                   </div>
                 ))}
@@ -849,7 +873,7 @@ export default function App() {
                     </div>
                     <div className="text-right">
                       <div className="text-sm font-semibold text-purple-600 dark:text-purple-400">+{receipt.points} pts</div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">${receipt.share_value.toFixed(2)} crypto</div>
+                      <ReceiptStatus receipt={receipt} />
                     </div>
                   </div>
                 ))}
@@ -897,23 +921,35 @@ export default function App() {
         {activeView === 'portfolio' && (
           <div className="space-y-4">
 
-            {/* Total withdrawable header */}
+            {/* Balance header */}
             <div className="rounded-xl p-5 text-white shadow-md" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>
-              <div className="text-xs opacity-75 mb-1">Total withdrawable</div>
+              <div className="text-xs opacity-75 mb-1">Total balance</div>
               <div className="text-3xl font-bold mb-1">
                 ${portfolio.reduce((sum, h) => { const p = cryptoPrices[h.symbol]?.price || 0; return sum + h.amount_crypto * p; }, 0).toFixed(2)}
               </div>
-              <div className="text-xs opacity-60">Across all crypto holdings</div>
-            </div>
-
-            {/* Minimum notice */}
-            <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex gap-3 items-start">
-              <span className="text-xl">⚠️</span>
-              <div>
-                <div className="font-semibold text-amber-700 dark:text-amber-400 text-sm mb-1">$5.00 minimum withdrawal</div>
-                <div className="text-xs text-amber-600 dark:text-amber-500">Holdings below $5.00 show a progress bar. Keep uploading receipts to unlock withdrawal.</div>
+              <div className="text-xs opacity-60">
+                Across all crypto holdings{dashboard?.pending_points > 0 && ` • +${dashboard.pending_points.toLocaleString()} pts pending`}
               </div>
             </div>
+
+            {/* Withdrawal notice */}
+            {dashboard?.withdrawals_enabled ? (
+              <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex gap-3 items-start">
+                <span className="text-xl">⚠️</span>
+                <div>
+                  <div className="font-semibold text-amber-700 dark:text-amber-400 text-sm mb-1">$5.00 minimum withdrawal</div>
+                  <div className="text-xs text-amber-600 dark:text-amber-500">Holdings below $5.00 show a progress bar. Keep uploading receipts to unlock withdrawal.</div>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-xl p-4 flex gap-3 items-start">
+                <span className="text-xl">🚀</span>
+                <div>
+                  <div className="font-semibold text-purple-700 dark:text-purple-400 text-sm mb-1">Withdrawals are coming soon</div>
+                  <div className="text-xs text-purple-600 dark:text-purple-500">Your balance is safe and keeps growing. Keep uploading receipts — you'll be able to withdraw once payouts launch ($5.00 minimum).</div>
+                </div>
+              </div>
+            )}
 
             {/* Wallet status */}
             {(() => {
@@ -976,7 +1012,11 @@ export default function App() {
                         </div>
                       </div>
 
-                      {unlocked ? (
+                      {unlocked && !dashboard?.withdrawals_enabled ? (
+                        <div className="w-full py-2.5 rounded-xl text-sm font-semibold text-center bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400">
+                          $5.00 reached • Withdrawals coming soon
+                        </div>
+                      ) : unlocked ? (
                         <button onClick={() => { setWithdrawalHolding(holding); setShowWithdrawal(true); }}
                           className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold text-white" style={{background:'linear-gradient(135deg,#7c3aed,#2563eb)'}}>
                           <Send size={14} />Withdraw {holding.symbol} → My Wallet
